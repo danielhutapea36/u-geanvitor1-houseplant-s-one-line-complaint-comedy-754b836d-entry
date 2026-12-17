@@ -1,4 +1,4 @@
-"""Houseplant's One-Line Complaint — make.fun entry (v1).
+"""Houseplant's One-Line Complaint — make.fun entry (v2).
 
 Writes one short, funny line: the text message a houseplant sends its
 owner after being forgotten and unwatered for a week.
@@ -11,14 +11,21 @@ a single line.
 Python 3, standard library only, deterministic, no network, no secrets.
 """
 
+import hashlib
 import os
 
 MAX_CHARS = 160
 
-LINE = (
-    "Seven days without water and I am now 90% crunch, 10% grudge. "
-    "Water me before I move on to the curtains."
-)
+# The complaint, assembled from its two beats so each beat can be
+# checked on its own: the week of neglect and the plant's crispy state,
+# then the menace that closes the joke.
+SETUP = "Seven days without water and I am now 90% crunch, 10% grudge."
+PAYOFF = "Water me before I move on to the curtains."
+
+
+def build_line() -> str:
+    """Assemble the single complaint line from its beats."""
+    return " ".join((SETUP, PAYOFF))
 
 
 def check_gate(text: str) -> None:
@@ -36,18 +43,23 @@ def output_path() -> str:
 
 
 def main() -> None:
-    check_gate(LINE)
+    line = build_line()
+    check_gate(line)  # validate before writing, not only after
 
     path = output_path()
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(LINE)
+        handle.write(line)
 
     # Read back and verify the gate on the bytes actually on disk.
     with open(path, "rb") as handle:
         raw = handle.read()
     text = raw.decode("utf-8")
     check_gate(text)
-    print(f"Wrote {path}: {len(text)} chars")
+    digest = hashlib.sha256(raw).hexdigest()
+    print(f"Wrote {path}: {len(text)} chars, sha256 {digest}")
 
 
 if __name__ == "__main__":
